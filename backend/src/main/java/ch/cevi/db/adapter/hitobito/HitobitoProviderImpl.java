@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -22,9 +23,9 @@ class HitobitoProviderImpl implements HitobitoProvider {
 
     private final HitobitoApiProvider provider;
 
-    // written by the scheduler thread, read by the request threads: volatile makes the new
-    // (immutable) list visible to them immediately
-    private volatile List<CeviEvent> ceviEvents;
+    // written by the scheduler thread, read by the request threads: the AtomicReference publishes the new
+    // (immutable) list to them immediately
+    private final AtomicReference<List<CeviEvent>> ceviEvents = new AtomicReference<>(List.of());
     private final List<String> eventGroups;
     private final List<String> courseGroups;
 
@@ -49,40 +50,40 @@ class HitobitoProviderImpl implements HitobitoProvider {
     @Override
     public void refreshData() {
         logger.atInfo().log("refreshing Data from Hitobito");
-        this.ceviEvents = this.provider.getEventPages().stream()
+        this.ceviEvents.set(this.provider.getEventPages().stream()
                 .flatMap(HitobitoProviderImpl::toCeviEvents)
                 .sorted(Comparator.comparing(CeviEvent::startsAt))
                 .filter(e -> e.eventType() != CeviEventType.EVENT || eventGroups.contains(e.group()))
                 .filter(e -> e.eventType() != CeviEventType.COURSE || courseGroups.contains(e.group()))
-                .toList();
-        logger.atInfo().log("Retrieved {} events and courses", ceviEvents.size());
-        this.lastRefreshAt = LocalDateTime.now();
+                .toList());
+        logger.atInfo().log("Retrieved {} events and courses", ceviEvents.get().size());
+        this.lastRefreshAt = LocalDateTime.now(CeviEvent.ZONE);
     }
 
     @Override
     public List<CeviEvent> getEvents(EventFilter filter) {
         // matcher() prepares the lookup sets once instead of once per event
-        return this.ceviEvents.stream().filter(filter.matcher()).toList();
+        return this.ceviEvents.get().stream().filter(filter.matcher()).toList();
     }
 
     @Override
     public List<Organisation> getOrganisations() {
-        return this.ceviEvents.stream().map(e -> new Organisation(e.group())).distinct().toList();
+        return this.ceviEvents.get().stream().map(e -> new Organisation(e.group())).distinct().toList();
     }
 
     @Override
     public List<Kursart> getKursarten() {
-        return this.ceviEvents.stream().filter(e -> e.kind() != null).map(e -> new Kursart(e.kind())).distinct().toList();
+        return this.ceviEvents.get().stream().filter(e -> e.kind() != null).map(e -> new Kursart(e.kind())).distinct().toList();
     }
 
     @Override
     public long getAnzahlAnlaesse() {
-        return this.ceviEvents.stream().filter(e -> e.eventType().equals(CeviEventType.EVENT)).count();
+        return this.ceviEvents.get().stream().filter(e -> e.eventType().equals(CeviEventType.EVENT)).count();
     }
 
     @Override
     public long getAnzahlKurse() {
-        return this.ceviEvents.stream().filter(e -> e.eventType().equals(CeviEventType.COURSE)).count();
+        return this.ceviEvents.get().stream().filter(e -> e.eventType().equals(CeviEventType.COURSE)).count();
     }
 
     @Override
@@ -96,53 +97,51 @@ class HitobitoProviderImpl implements HitobitoProvider {
         Map<String, String> kindLookup = page.linked().event_kinds() == null ? Map.of() : Arrays.stream(page.linked().event_kinds()).distinct().collect(Collectors.toMap(HitobitoEventKind::id, HitobitoEventKind::label));
 
         return Arrays.stream(page.events()).map(e -> toCeviEvents(e, dateLoockup, groupLoockup, kindLookup)).flatMap(Collection::stream)
-                .filter(e -> e.startsAt().isAfter(LocalDate.now().atStartOfDay()));
+                .filter(e -> e.startsAt().isAfter(LocalDate.now(CeviEvent.ZONE).atStartOfDay()));
     }
 
     private static List<CeviEvent> toCeviEvents(HitobitoEvent event, Map<String, HitobitoEventDate> dateLoockup, Map<String, String> groupLookup,
                                                 Map<String, String> kindLookup) {
         var dates = Arrays.stream(event.links().dates()).map(dateLoockup::get).toList();
+        String group = groupLookup.get(event.links().groups()[0]);
 
         if (shouldMergeDates(dates)) {
             var start = dates.get(0);
             var end = dates.get(1);
-            String location = !start.location().isBlank() ? start.location() : end.location();
-            return List.of(new CeviEvent(
-                    event.id(),
-                    event.name(),
-                    event.description() != null ? event.description() : "",
-                    event.external_application_link(),
-                    OffsetDateTime.parse(start.start_at()).toLocalDateTime(),
-                    OffsetDateTime.parse(end.start_at()).toLocalDateTime(),
-                    groupLookup.get(event.links().groups()[0]),
-                    location,
-                    (event.links().kind() != null && kindLookup.get(event.links().kind()) != null) ? kindLookup.get(event.links().kind()) : "N/A",
-                    event.links().kind() != null ? CeviEventType.COURSE : CeviEventType.EVENT,
-                    event.participant_count(),
-                    event.maximum_participants(),
-                    event.application_opening_at(),
-                    event.application_closing_at(),
-                    event.state()
-            ));
+            String location = start.location().isBlank() ? end.location() : start.location();
+            return List.of(newEvent(event, group, kindLookup, parseDateTime(start.start_at()), parseDateTime(end.start_at()), location));
         }
 
-        return Arrays.stream(event.links().dates()).map(d -> new CeviEvent(
+        return dates.stream()
+                .map(d -> newEvent(event, group, kindLookup, parseDateTime(d.start_at()), parseDateTime(d.finish_at()), d.location()))
+                .toList();
+    }
+
+    private static CeviEvent newEvent(HitobitoEvent event, String group, Map<String, String> kindLookup,
+                                      LocalDateTime startsAt, LocalDateTime finishAt, String location) {
+        String kindId = event.links().kind();
+        String kindLabel = kindId == null ? null : kindLookup.get(kindId);
+        return new CeviEvent(
                 event.id(),
                 event.name(),
-                event.description() != null ? event.description() : "",
+                Objects.requireNonNullElse(event.description(), ""),
                 event.external_application_link(),
-                OffsetDateTime.parse(dateLoockup.get(d).start_at()).toLocalDateTime(),
-                dateLoockup.get(d).finish_at() == null ? null : OffsetDateTime.parse(dateLoockup.get(d).finish_at()).toLocalDateTime(),
-                groupLookup.get(event.links().groups()[0]),
-                dateLoockup.get(d) != null ? dateLoockup.get(d).location() : "",
-                (event.links().kind() != null && kindLookup.get(event.links().kind()) != null) ? kindLookup.get(event.links().kind()) : "N/A",
-                event.links().kind() != null ? CeviEventType.COURSE : CeviEventType.EVENT,
+                startsAt,
+                finishAt,
+                group,
+                location,
+                kindLabel == null ? "N/A" : kindLabel,
+                kindId == null ? CeviEventType.EVENT : CeviEventType.COURSE,
                 event.participant_count(),
                 event.maximum_participants(),
                 event.application_opening_at(),
                 event.application_closing_at(),
                 event.state()
-        )).toList();
+        );
+    }
+
+    private static LocalDateTime parseDateTime(String value) {
+        return value == null ? null : OffsetDateTime.parse(value).toLocalDateTime();
     }
 
     private static boolean shouldMergeDates(List<HitobitoEventDate> dates) {

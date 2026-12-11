@@ -23,7 +23,7 @@ export interface Kursart {
   providedIn: 'root',
 })
 export class MasterdataService {
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
   private readonly config = inject(ConfigService);
 
   getMasterdata(): Observable<Masterdata> {

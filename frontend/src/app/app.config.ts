@@ -1,4 +1,8 @@
-import { APP_INITIALIZER, ApplicationConfig } from '@angular/core';
+import {
+  ApplicationConfig,
+  inject,
+  provideAppInitializer,
+} from '@angular/core';
 import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
@@ -18,11 +22,6 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(withXhr()),
     { provide: MatPaginatorIntl, useClass: MatPaginatorIntlCevi },
-    {
-      provide: APP_INITIALIZER,
-      useFactory: (cfg: ConfigService) => () => cfg.load(),
-      deps: [ConfigService],
-      multi: true,
-    },
+    provideAppInitializer(() => inject(ConfigService).load()),
   ],
 };

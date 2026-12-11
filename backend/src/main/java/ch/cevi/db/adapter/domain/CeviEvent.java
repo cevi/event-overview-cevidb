@@ -2,12 +2,16 @@ package ch.cevi.db.adapter.domain;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Objects;
 
 public record CeviEvent(String id, String name, String description, String applicationLink, LocalDateTime startsAt,
                         LocalDateTime finishAt, String group, String location, String kind, CeviEventType eventType,
                         int participantsCount, Integer maximumParticipants, LocalDate applicationOpeningAt, LocalDate applicationClosingAt,
                         String state) {
+    /** Events are held in Switzerland, so "today" is always evaluated in this zone. */
+    public static final ZoneId ZONE = ZoneId.of("Europe/Zurich");
+
     public CeviEvent {
         Objects.requireNonNull(id);
         Objects.requireNonNull(name, () -> "Name mustn't be null for event " + id);
@@ -60,7 +64,8 @@ public record CeviEvent(String id, String name, String description, String appli
         if (this.eventType == CeviEventType.COURSE) {
             return "application_open".equals(this.state);
         }
-        return (this.applicationClosingAt == null || LocalDate.now().isBefore(this.applicationClosingAt) || LocalDate.now().isEqual(this.applicationClosingAt)) &&
-                (this.applicationOpeningAt == null || LocalDate.now().isAfter(this.applicationOpeningAt) || LocalDate.now().isEqual(this.applicationOpeningAt));
+        LocalDate today = LocalDate.now(ZONE);
+        return (this.applicationClosingAt == null || !today.isAfter(this.applicationClosingAt)) &&
+                (this.applicationOpeningAt == null || !today.isBefore(this.applicationOpeningAt));
     }
 }

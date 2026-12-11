@@ -31,11 +31,14 @@
   </div>
 
   <div class="filter-modal__row">
-    <span class="filter-modal__label" i18n="@@filter.nameSearch"
-      >Text im Name</span
+    <label
+      class="filter-modal__label"
+      for="filter-name"
+      i18n="@@filter.nameSearch"
+      >Text im Name</label
     >
     <mat-form-field class="filter-modal__field">
-      <input type="text" [formControl]="nameFilter" matInput />
+      <input id="filter-name" type="text" [formControl]="nameFilter" matInput />
     </mat-form-field>
   </div>
 

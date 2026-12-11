@@ -104,12 +104,12 @@ describe('EventlistComponent', () => {
 
   it('loaded masterdata and events', () => {
     sut.ngOnInit();
-    expect(sut.kursarten.length).toEqual(1);
-    expect(sut.organisations.length).toEqual(1);
-    expect(sut.types.length).toEqual(1);
+    expect(sut.kursarten).toHaveLength(1);
+    expect(sut.organisations).toHaveLength(1);
+    expect(sut.types).toHaveLength(1);
     expect(sut.isLoading).toEqual(false);
     expect(sut.isLoadingMasterdata).toEqual(false);
-    expect(sut.data.data.length).toEqual(1);
+    expect(sut.data.data).toHaveLength(1);
   });
 
   it('initial filter from query parameters', () => {

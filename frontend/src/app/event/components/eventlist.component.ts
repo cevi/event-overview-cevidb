@@ -197,7 +197,7 @@ export class EventListComponent implements OnInit {
   }
 
   private updateUrlParams(): void {
-    this.router.navigate([], {
+    void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
         organisation: this.filter.groups?.length ? this.filter.groups : null,

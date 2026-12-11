@@ -1,5 +1,6 @@
 package ch.cevi.db.adapter.hitobito;
 
+import ch.cevi.db.adapter.domain.CeviEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -62,8 +63,9 @@ class HitobitoApi implements HitobitoApiProvider {
     @Override
     public List<HitobitoEventPage> getEventPages() {
         List<HitobitoEventPage> pages = new LinkedList<>();
-        pages.addAll(discoverEventPages(firstEventPageUrl + "?start_date=" + LocalDate.now()));
-        pages.addAll(discoverEventPages(firstCoursePageUrl + "?start_date=" + LocalDate.now()));
+        LocalDate today = LocalDate.now(CeviEvent.ZONE);
+        pages.addAll(discoverEventPages(firstEventPageUrl + "?start_date=" + today));
+        pages.addAll(discoverEventPages(firstCoursePageUrl + "?start_date=" + today));
         return pages;
     }
 

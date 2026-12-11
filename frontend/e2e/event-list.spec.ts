@@ -47,8 +47,8 @@ test.describe('event list', () => {
     );
 
     // show all 14 rows on one page so reversing the array is meaningful
-    // (force: the paginator's larger touch-target overlay intercepts the
-    // pointer event otherwise)
+    // (force: the paginator's larger touch-target overlay and the footer
+    // intercept the pointer event otherwise)
     await page.getByRole('combobox').click({ force: true });
     await page.getByRole('option', { name: '20', exact: true }).click();
     await expect(page.locator('.mat-mdc-paginator-range-label')).toHaveText(
