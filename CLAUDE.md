@@ -31,6 +31,8 @@ tooling/docker.sh frontend:devProd      # Dev server against prod backend
 tooling/docker.sh frontend:build        # Production build
 tooling/docker.sh frontend:lint         # ESLint
 tooling/docker.sh frontend:test         # Unit tests headless (Vitest + jsdom)
+tooling/docker.sh frontend:e2e          # Playwright tests against local stack with fake data
+tooling/docker.sh frontend:e2eProd      # Playwright smoke tests against https://events.cevi.tools
 tooling/docker.sh frontend:ng <args>    # Angular CLI (ng update / schematics)
 tooling/docker.sh npm <args>            # Arbitrary npm command
 

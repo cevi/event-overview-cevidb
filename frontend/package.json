@@ -16,6 +16,7 @@
     "prettier": "npx prettier --write .",
     "extract-i18n": "ng extract-i18n --output-path src/locale",
     "e2e": "playwright test",
+    "e2e:prod": "playwright test --config playwright.prod.config.ts",
     "e2e:ci": "wait-on tcp:backend:8080 tcp:frontend:4200 && playwright test"
   },
   "private": true,

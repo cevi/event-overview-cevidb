@@ -12,6 +12,11 @@ MAVEN_USER_ARGS=(--user "${CURRENT_USER}" -e HOME=/tmp
   -e MAVEN_OPTS="-Dmaven.repo.local=/tmp/.m2/repository"
   -v "${HOME}/.m2:/tmp/.m2")
 
+# Read from package.json so the browser image always matches @playwright/test
+playwright_version() {
+  sed -n 's/.*"@playwright\/test": *"\([^"]*\)".*/\1/p' "${PROJECT_ROOT}/frontend/package.json" | head -1
+}
+
 case "$CMD" in
   devLocal)
     CURRENT_UID="$(id -u)" CURRENT_GID="$(id -g)" \
@@ -83,9 +88,7 @@ case "$CMD" in
   frontend:e2e)
     # Spins up backend (fake-Hitobito mode, no secrets needed) + frontend +
     # a Playwright runner via compose, then tears everything down again.
-    # PLAYWRIGHT_VERSION is read from package.json so the compose file's
-    # browser image always matches @playwright/test.
-    PLAYWRIGHT_VERSION="$(sed -n 's/.*"@playwright\/test": *"\([^"]*\)".*/\1/p' "${PROJECT_ROOT}/frontend/package.json" | head -1)"
+    PLAYWRIGHT_VERSION="$(playwright_version)"
     set +e
     CURRENT_UID="$(id -u)" CURRENT_GID="$(id -g)" PLAYWRIGHT_VERSION="${PLAYWRIGHT_VERSION}" \
       docker compose -f "${PROJECT_ROOT}/tooling/compose.e2e.yml" up \
@@ -95,6 +98,25 @@ case "$CMD" in
     CURRENT_UID="$(id -u)" CURRENT_GID="$(id -g)" PLAYWRIGHT_VERSION="${PLAYWRIGHT_VERSION}" \
       docker compose -f "${PROJECT_ROOT}/tooling/compose.e2e.yml" down
     exit $ret
+    ;;
+  frontend:e2eProd)
+    # Read-only smoke tests against the deployed application (default: production).
+    # Installs with the same image as all other commands, so that node_modules
+    # keeps its platform-specific packages; only the browser needs the big image.
+    docker run --rm -i \
+      "${NODE_USER_ARGS[@]}" \
+      -v "${PROJECT_ROOT}/frontend:/app" \
+      -w /app \
+      node:26-alpine \
+      npm install
+    docker run --rm -i --init --ipc=host \
+      "${NODE_USER_ARGS[@]}" \
+      -e CI \
+      -e BASE_URL="${BASE_URL:-https://events.cevi.tools}" \
+      -v "${PROJECT_ROOT}/frontend:/app" \
+      -w /app \
+      "mcr.microsoft.com/playwright:v$(playwright_version)-noble" \
+      npm run e2e:prod -- "${@:2}"
     ;;
   backend:runInt)
     docker run --rm -it --network host \
@@ -179,6 +201,7 @@ case "$CMD" in
     echo "    frontend:lint      Run ESLint"
     echo "    frontend:test      Run unit tests headless (Vitest + jsdom)"
     echo "    frontend:e2e       Run Playwright e2e tests (backend + frontend + browser via compose)"
+    echo "    frontend:e2eProd   Run Playwright smoke tests against production (other target: BASE_URL=...)"
     echo "    npm <args>         Run arbitrary npm command"
     echo "    ng <args>          Run Angular CLI (ng update / schematics; git available)"
     echo ""

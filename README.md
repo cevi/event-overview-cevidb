@@ -40,3 +40,15 @@ cd frontend
 npm ci
 npm run start:int # using the int backend
 ```
+
+## Smoke tests against production
+
+A small Playwright suite checks that the application on https://events.cevi.tools is up and offers its main features: browsing the events, filtering, popular filters and switching the language. It deliberately doesn't aim for full coverage. Details and edge cases are covered by the unit tests and by the e2e tests against fake data (`tooling/docker.sh frontend:e2e`), which run on every push.
+
+The suite runs [weekly on GitHub](.github/workflows/e2e_production.yml) and can also be started there manually. To run it locally, only Docker is required:
+
+```
+tooling/docker.sh frontend:e2eProd
+```
+
+The tests are located in `frontend/e2e-prod`. As the production data changes daily, they must not rely on specific events or totals.
