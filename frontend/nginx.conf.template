@@ -6,8 +6,8 @@ server {
 
     server_tokens off;
 
-    # Security headers, applied to every response (see NFR-021).
-    # - frame-ancestors instead of X-Frame-Options: embedding into Cevi sites is a feature (UC-005)
+    # Security headers, applied to every response.
+    # - frame-ancestors instead of X-Frame-Options: embedding into Cevi sites is a feature
     # - style-src 'unsafe-inline': required by Angular Material
     # - connect-src: the backend the frontend was built for
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${API_URI}; frame-ancestors https://*.cevi.ch https://cevi.ch https://*.cevi.tools https://cevi.tools; base-uri 'self'; object-src 'none'; form-action 'none'" always;

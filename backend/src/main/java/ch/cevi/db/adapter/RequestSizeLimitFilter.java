@@ -10,7 +10,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 /**
- * Caps the request body (NFR-022). Spring Boot applies no default limit to JSON bodies, so without
+ * Caps the request body. Spring Boot applies no default limit to JSON bodies, so without
  * this a handful of large requests could tie up the 20 available worker threads and the heap.
  */
 @Component

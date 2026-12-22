@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
  * Filter to apply to the returned events. Only filter properties != null are applied.
  * <p>
  * The list and text sizes are capped: every entry is compared against every event, so an unbounded
- * list would let a single small request cause an arbitrary amount of work (see NFR-022).
+ * list would let a single small request cause an arbitrary amount of work.
  *
  * @param groups
  * @param earliestStartAt

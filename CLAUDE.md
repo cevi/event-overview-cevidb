@@ -1,22 +1,31 @@
 # Project Context
 
-This project follows the AI Unified Process. Read `docs/vision.md`, `docs/requirements.md`,
-and `docs/entity_model.md` for product context before making decisions. Always follow the skill
-when changing requirements, entity-model or use-cases.
+Public overview of all upcoming events and courses of the Cevi. The Angular frontend lists and filters them,
+the Spring Boot backend loads them from the Cevi.DB (Hitobito, `db.cevi.ch`). Registration, user accounts and
+past events are deliberately out of scope: visitors register in the Cevi.DB through the application link.
 
-## AI Unified Process Workflow
+## Rules and Constraints
 
-1. `/requirements`        → derives `docs/requirements.md` from `docs/vision.md`
-2. `/entity-model`        → derives `docs/entity_model.md` from requirements
-3. `/use-case-diagram`    → produces `docs/use_cases.puml`
-4. `/use-case-spec UC-XX` → produces `docs/use_cases/UC-XX-*.md`
-5. No specific skill for implementation. Make sure to write tests for all changes and features.
-6. All newly written code must be checked for Sonar Issues (see Sonar MCP with analyze snippet tool)
+- The Cevi.DB is the only data source and is only ever read. There is no database: the events are kept in memory
+  and reloaded at startup and once per day.
+- If a reload fails, the previous events stay available. If the load at startup fails, the backend doesn't start.
+- Organisations are matched by their name in the Cevi.DB. If one is renamed there, its events silently disappear
+  until `application.*.groups.include` is adjusted. This has happened several times.
+- Every date of an event is a separate entry, so event ids are not unique. Exception: exactly two dates without an
+  end and at most 14 days apart are merged into one entry.
+- The API token must only be sent to the configured Cevi.DB instance over HTTPS, also when following pagination
+  links, and must never be logged.
+- Embedding the overview into Cevi websites (`?iframe=true`) is a feature. Don't block it with `X-Frame-Options`;
+  the allowed sites are listed in `frame-ancestors` (nginx) and in the CORS configuration (backend).
+- Every visible text needs a German and a French version (`frontend/src/locale`).
+- The backend has to get by with about 400 MB heap and 20 Tomcat threads.
+- `.properties` files must be pure ASCII, use `\uXXXX` escapes.
 
-Never skip the spec for a use case before implementing it.
-Always read the entity model before writing data access code.
+## Workflow
 
-The user is watching. You can ask for help, input or also things like visual verification
+- Write tests for all changes and features.
+- Check all newly written code for Sonar issues (see Sonar MCP with analyze snippet tool).
+- The user is watching. You can ask for help, input or also things like visual verification.
 
 ## Commands
 

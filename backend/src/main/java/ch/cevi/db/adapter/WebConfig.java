@@ -6,7 +6,7 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Central CORS policy for all endpoints (NFR-014). Browsers may call the API from Cevi websites;
+ * Central CORS policy for all endpoints. Browsers may call the API from Cevi websites;
  * server-side callers are unaffected, since they send no Origin.
  */
 @Configuration
