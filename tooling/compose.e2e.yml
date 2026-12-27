@@ -27,11 +27,13 @@ services:
     working_dir: /app
     volumes:
       - ../frontend:/app
+      # mounted over the checked-in file, so that the run doesn't modify it
+      - ./config.e2e.json:/app/src/assets/config.json:ro
     environment:
       HOME: /tmp
     # allowed-hosts=true: the dev server's Vite host check would otherwise
     # reject requests whose Host header is the compose service name ("frontend").
-    command: sh -c "echo '{\"apiUri\":\"http://backend:8080\"}' > /app/src/assets/config.json && npm install && npm run start -- --host 0.0.0.0 --allowed-hosts true"
+    command: sh -c "npm install && npm run start -- --host 0.0.0.0 --allowed-hosts true"
     depends_on:
       - backend
 
