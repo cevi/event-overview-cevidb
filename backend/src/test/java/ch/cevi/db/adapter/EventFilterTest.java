@@ -1,5 +1,6 @@
 package ch.cevi.db.adapter;
 
+import ch.cevi.db.adapter.domain.CeviEvent;
 import ch.cevi.db.adapter.fixtures.CeviEventFixture;
 import org.junit.jupiter.api.Test;
 
@@ -91,11 +92,11 @@ class EventFilterTest {
         var sut = EventFilter.emptyFilter().withIsApplicationOpen(true);
 
         var applicationNotYetOpen = CeviEventFixture.ceviEvent()
-                .withApplicationOpeningAt(LocalDate.now().plusDays(1));
+                .withApplicationOpeningAt(LocalDate.now(CeviEvent.ZONE).plusDays(1));
         assertThat(sut.match(applicationNotYetOpen)).isFalse();
 
         var applicationOpen = CeviEventFixture.ceviEvent()
-                .withApplicationOpeningAt(LocalDate.now().minusDays(1));
+                .withApplicationOpeningAt(LocalDate.now(CeviEvent.ZONE).minusDays(1));
         assertThat(sut.match(applicationOpen)).isTrue();
     }
 }

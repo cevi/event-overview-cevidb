@@ -39,6 +39,6 @@ class EventControllerIT {
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         List<CeviEvent> events = objectMapper.readValue(content, new TypeReference<>() {});
         assertThat(events).hasSizeGreaterThan(20);
-        assertThat(events).allMatch(e -> e.startsAt().isAfter(LocalDate.now().atStartOfDay()));
+        assertThat(events).allMatch(e -> e.startsAt().isAfter(LocalDate.now(CeviEvent.ZONE).atStartOfDay()));
     }
 }

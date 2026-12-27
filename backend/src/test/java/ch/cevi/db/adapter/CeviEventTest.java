@@ -1,5 +1,6 @@
 package ch.cevi.db.adapter;
 
+import ch.cevi.db.adapter.domain.CeviEvent;
 import ch.cevi.db.adapter.fixtures.CeviEventFixture;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class CeviEventTest {
     void should_allow_closing_application_without_opening() {
         var applicationNotOpenButClosed = CeviEventFixture.ceviEvent()
                 .withApplicationOpeningAt(null)
-                .withApplicationClosingAt(LocalDate.now());
+                .withApplicationClosingAt(LocalDate.now(CeviEvent.ZONE));
         assertThat(applicationNotOpenButClosed).isNotNull();
     }
 
@@ -54,35 +55,35 @@ class CeviEventTest {
 
         var neverOpenButCloseInFuture = CeviEventFixture.ceviEvent()
                 .withApplicationOpeningAt(null)
-                .withApplicationClosingAt(LocalDate.now().plusDays(1));
+                .withApplicationClosingAt(LocalDate.now(CeviEvent.ZONE).plusDays(1));
         assertThat(neverOpenButCloseInFuture.isApplicationOpen()).isTrue();
 
         var openInPastCloseInFuture = CeviEventFixture.ceviEvent()
-                .withApplicationOpeningAt(LocalDate.now().minusDays(1))
-                .withApplicationClosingAt(LocalDate.now().plusDays(1));
+                .withApplicationOpeningAt(LocalDate.now(CeviEvent.ZONE).minusDays(1))
+                .withApplicationClosingAt(LocalDate.now(CeviEvent.ZONE).plusDays(1));
         assertThat(openInPastCloseInFuture.isApplicationOpen()).isTrue();
 
         var closeToday = CeviEventFixture.ceviEvent()
                 .withApplicationOpeningAt(null)
-                .withApplicationClosingAt(LocalDate.now());
+                .withApplicationClosingAt(LocalDate.now(CeviEvent.ZONE));
         assertThat(closeToday.isApplicationOpen()).isTrue();
 
         var openToday = CeviEventFixture.ceviEvent()
-                .withApplicationOpeningAt(LocalDate.now())
-                .withApplicationClosingAt(LocalDate.now().plusDays(1));
+                .withApplicationOpeningAt(LocalDate.now(CeviEvent.ZONE))
+                .withApplicationClosingAt(LocalDate.now(CeviEvent.ZONE).plusDays(1));
         assertThat(openToday.isApplicationOpen()).isTrue();
     }
 
     @Test
     void should_not_be_open_for_application() {
         var notYetOpen = CeviEventFixture.ceviEvent()
-                .withApplicationOpeningAt(LocalDate.now().plusDays(1))
-                .withApplicationClosingAt(LocalDate.now().plusDays(2));
+                .withApplicationOpeningAt(LocalDate.now(CeviEvent.ZONE).plusDays(1))
+                .withApplicationClosingAt(LocalDate.now(CeviEvent.ZONE).plusDays(2));
         assertThat(notYetOpen.isApplicationOpen()).isFalse();
 
         var closedInThePast = CeviEventFixture.ceviEvent()
-                .withApplicationOpeningAt(LocalDate.now().minusDays(2))
-                .withApplicationClosingAt(LocalDate.now().minusDays(1));
+                .withApplicationOpeningAt(LocalDate.now(CeviEvent.ZONE).minusDays(2))
+                .withApplicationClosingAt(LocalDate.now(CeviEvent.ZONE).minusDays(1));
         assertThat(closedInThePast.isApplicationOpen()).isFalse();
     }
 
@@ -111,8 +112,8 @@ class CeviEventTest {
     void course_application_open_ignores_dates() {
         var courseWithFutureDates = CeviEventFixture.ceviCourse()
                 .withState("application_closed")
-                .withApplicationOpeningAt(LocalDate.now().minusDays(1))
-                .withApplicationClosingAt(LocalDate.now().plusDays(1));
+                .withApplicationOpeningAt(LocalDate.now(CeviEvent.ZONE).minusDays(1))
+                .withApplicationClosingAt(LocalDate.now(CeviEvent.ZONE).plusDays(1));
         assertThat(courseWithFutureDates.isApplicationOpen()).isFalse();
     }
 }
