@@ -27,24 +27,27 @@ case "$CMD" in
       "${NODE_USER_ARGS[@]}" \
       --network host \
       -v "${PROJECT_ROOT}/frontend:/app" \
+      -v "${PROJECT_ROOT}/tooling/config.int.json:/app/src/assets/config.json:ro" \
       -w /app \
       node:26-alpine \
-      sh -c "echo '{\"apiUri\":\"https://events-api-int.cevi.tools\"}' > /app/src/assets/config.json && npm install && npm run start:int"
+      sh -c "npm install && npm run start:int"
     ;;
   frontend:devProd)
     docker run --rm -it \
       "${NODE_USER_ARGS[@]}" \
       --network host \
       -v "${PROJECT_ROOT}/frontend:/app" \
+      -v "${PROJECT_ROOT}/tooling/config.prod.json:/app/src/assets/config.json:ro" \
       -w /app \
       node:26-alpine \
-      sh -c "echo '{\"apiUri\":\"https://events-api.cevi.tools\"}' > /app/src/assets/config.json && npm install && npm run start:prod"
+      sh -c "npm install && npm run start:prod"
     ;;
   frontend:devFr)
     docker run --rm -it \
       "${NODE_USER_ARGS[@]}" \
       --network host \
       -v "${PROJECT_ROOT}/frontend:/app" \
+      -v "${PROJECT_ROOT}/tooling/config.prod.json:/app/src/assets/config.json:ro" \
       -w /app \
       node:26-alpine \
       sh -c "npm install && npm run start:fr"

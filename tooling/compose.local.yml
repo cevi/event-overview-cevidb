@@ -23,6 +23,8 @@ services:
     working_dir: /app
     volumes:
       - ../frontend:/app
+      # mounted over the checked-in file, so that the frontend uses the local backend
+      - ./config.local.json:/app/src/assets/config.json:ro
     ports:
       - "4200:4200"
     environment:
